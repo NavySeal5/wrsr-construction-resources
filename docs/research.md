@@ -70,18 +70,25 @@ the full central list.
 Use a small plugin. Keep the game behaviour for the ten native resources. Add behaviour
 only for the others.
 
-| Step | Place | Change |
-|---|---|---|
-| 1 | world+C338 | After 2BDDF0 makes the list, append each additional resource with the game function 54960. Keep positions 0 to 8 |
-| 2 | 16E290 | For an additional resource, return a source. If argument 4 is 1, test the stock with 16A490 |
-| 3 | 6ECDC0 | For an additional resource, write a positive order code that is native to the truck class: open 3, covered A, dumper 1 (estimate) |
-| 4 | 16ABD0 | It maps the materials by position and does not remove an unknown resource. Check that the site does not wait forever for workers |
-| 5 | 216300, 216AF0, 217530 | Later: refuse an office that cannot supply the resource |
-| 6 | Helicopter functions, 1AEF90 | Later: helicopters and correct waste |
+Version 0.2.1 does this for aluminium:
 
-Before step 1, check the other readers of the list: 1174F0, 4E09D0 and 7481A0. The last two
-appear to be user interface code. Exclude helicopters from step 1, because 168170 gives them
-the full list.
+| Place | Change |
+|---|---|
+| 16D550 | Add aluminium to the materials that the parked vehicles can carry, if one of them is an open truck. The game uses fixed positions here |
+| 16E490 | For an aluminium job, let the game select only from the open trucks |
+| 168170, 168900 | Only for vehicles that are not parked in the office. Before the job selection, append aluminium to world+C338 with 54960. Remember the vehicle of the selection. The game makes the list again on each load, so the plugin tests it each time |
+| 16E290 | For aluminium, return the first assigned source that can hold it (446320, or a cargo station that lists it). If argument 4 is 1, also test the stock (16A490). For a vehicle that is not an open road truck, return null. This excludes helicopters and rail vehicles |
+| 16ABD0 | Remove aluminium from the list if an assigned office has an open truck and a source. Without this change, the site refuses workers while it needs aluminium |
+| 169440 | If the order code is 0 after the dispatch, write 3 (steel) |
+
+If one hook fails, all hooks only call the game code.
+
+Later: refuse an office that cannot supply the resource (216300, 216AF0, 217530), helicopters,
+and correct waste (1AEF90).
+
+Other readers of the list: 1174F0 is only the constructor of the world. 4E09D0 tests if a
+resource is in the list, for the user interface. 7481A0 is a window that uses the list count.
+Check in the game that this window shows aluminium correctly.
 
 **Phase 1, no new UI and no save data.** Look for the resource in all sources that the
 player already assigned to the office. An open storage with steel and aluminium then
@@ -166,7 +173,6 @@ Source: resource table 2BDDF0. An asterisk marks a native construction resource.
 
 ## Not known
 
-- The values of world+1450D and world+C in a running game. The analysis is static.
 - The function 15E370, which runs when "CO cooperate" is off. The plugin must do nothing
   in that mode until we know this function.
 - Construction by rail, and the machines that build roads and tracks.

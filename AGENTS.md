@@ -62,21 +62,21 @@ The plugin supports only resources for the truck types that an office already us
 
 ## Status
 
-A plugin skeleton exists. It checks the game build and installs no hooks. The research is a static analysis. Nothing was tested in the game.
-Before you write the hooks for phase 1:
+Phase 1 works in the game: open trucks deliver aluminium, also from a cargo station. Some
+tests are still open. See [STATUS.md](STATUS.md) for the results and the test list.
 
-- Read "Recommended extension" in the research. Hook the active dispatcher (15F580), not
-  the older one (10F3B0).
-- Confirm in a running game that world+1450D is 1 and world+C is 0.
-- Replace the addresses in `kPatterns` in `src/plugin.cpp`. Four of them (107A00, 106AA0,
-  107280, 106120) belong to the older dispatcher.
+In the tested game, world+1450D is 1 and world+C is 0. If world+1450D is 0, the game uses
+another dispatcher (15E370) and the hooks for the offices have no effect.
 
 ## Layout
 
-- `src/plugin.cpp`: the loader exports, the settings and the game build check.
+- `src/plugin.cpp`: the loader exports, the settings, the game build check and the hooks.
+- `src/office_logic.h`: the rules on game memory, for example the source search. It has no
+  Windows code and no game calls, so the tests use fake buffers.
 - `src/resource_rules.h`: the resource rules. It has no Windows or game code.
 - `tests/*_test.cpp`: local tests. The build compiles and runs each file.
 - `ConstructionResources.ini`: the default settings.
+- `test-mod/`: a local item with an aluminium cost. `stage-test-mod.ps1` copies it to the game.
 - `STATUS.md`: build, local test and in-game results.
 
 ## Build
