@@ -1,0 +1,53 @@
+param(
+    [string]$SdkDirectory = "$PSScriptRoot/../earthworks-mod/external/TesmioLoader/src",
+    [string]$VisualStudio = "${env:ProgramFiles}/Microsoft Visual Studio/2022/Community",
+    [switch]$SkipTests
+)
+
+$ErrorActionPreference = 'Stop'
+# Keep the escaped quotes in the MSVC version definition on PowerShell 7.3+.
+$PSNativeCommandArgumentPassing = 'Legacy'
+$sdk = (Resolve-Path -LiteralPath $SdkDirectory).Path
+if (-not (Test-Path -LiteralPath (Join-Path $sdk 'tesmio_api.h') -PathType Leaf)) {
+    throw 'Set SdkDirectory to the directory that contains the TesmioLoader API 4 header.'
+}
+
+Import-Module (Join-Path $VisualStudio 'Common7/Tools/Microsoft.VisualStudio.DevShell.dll')
+Enter-VsDevShell -VsInstallPath $VisualStudio -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64'
+
+$outputDirectory = Join-Path $PSScriptRoot 'build'
+New-Item -ItemType Directory -Path $outputDirectory -Force | Out-Null
+$version = (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'VERSION') -TotalCount 1).Trim()
+
+Push-Location -LiteralPath $outputDirectory
+try {
+    & cl.exe /nologo /LD /MT /O2 /std:c++20 /EHsc /W4 /WX /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX `
+        "/DCONSTRUCTION_RESOURCES_VERSION=\`"$version\`"" "/I$sdk" /FeConstructionResources.dll `
+        (Join-Path $PSScriptRoot 'src/plugin.cpp') bcrypt.lib
+    if ($LASTEXITCODE -ne 0) {
+        throw "The compiler returned exit code $LASTEXITCODE."
+    }
+    $buildConfig = Join-Path $outputDirectory 'ConstructionResources.ini'
+    if (-not (Test-Path -LiteralPath $buildConfig)) {
+        Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'ConstructionResources.ini') -Destination $buildConfig
+    }
+
+    if (-not $SkipTests) {
+        $testSources = Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'tests') -Filter '*_test.cpp'
+        foreach ($test in $testSources) {
+            $exe = Join-Path $outputDirectory ($test.BaseName + '.exe')
+            & cl.exe /nologo /MT /O2 /DNDEBUG /std:c++20 /EHsc /W4 /WX /permissive- "/Fe$exe" "/Fo$($test.BaseName).obj" $test.FullName
+            if ($LASTEXITCODE -ne 0) {
+                throw "The compiler returned exit code $LASTEXITCODE for $($test.Name)."
+            }
+            & $exe
+            if ($LASTEXITCODE -ne 0) {
+                throw "$($test.Name) failed with exit code $LASTEXITCODE."
+            }
+            Write-Host "$($test.BaseName): passed"
+        }
+    }
+}
+finally {
+    Pop-Location
+}
