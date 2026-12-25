@@ -56,16 +56,20 @@ The plugin supports only resources for the truck types that an office already us
    open truck.
 2. **Separate sources.** The player can assign a source for each additional resource in the
    office window. Save the assignments in a companion file.
-3. **Bills.** A settings file can add resources to the bills of buildings.
+3. **Bills.** A settings file can add resources to the bills of buildings. Change the
+   definition, so that the reconstruction also needs them. Machine replacement has a separate
+   bill. See "Wear, reconstruction and machine replacement" in the research.
 
 ## Status
 
 A plugin skeleton exists. It checks the game build and installs no hooks. The research is a static analysis. Nothing was tested in the game.
-Before you write the hooks for phase 1, close these gaps:
+Before you write the hooks for phase 1:
 
-- Find the code that loads a truck at the source. Confirm that it uses only the resource
-  pointer in the truck order.
-- Decode the vehicle groups that function 107A00 makes.
+- Read "Recommended extension" in the research. Hook the active dispatcher (15F580), not
+  the older one (10F3B0).
+- Confirm in a running game that world+1450D is 1 and world+C is 0.
+- Replace the addresses in `kPatterns` in `src/plugin.cpp`. Four of them (107A00, 106AA0,
+  107280, 106120) belong to the older dispatcher.
 
 ## Layout
 

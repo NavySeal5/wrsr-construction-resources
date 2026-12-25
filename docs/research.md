@@ -7,10 +7,15 @@ subagent that the final review did not check again.
 
 ## Result
 
-There is no central list of construction resources. The bill of a building accepts any
-resource. The construction office does not. Its functions contain separate lists with
-the same ten names: workers, gravel, asphalt, concrete, steel, bricks, boards,
-prefabpanels, mcomponents and ecomponents.
+The bill of a building accepts any resource. The construction office does not. The active
+office code uses a central list of nine materials at world+C338 (gravel, asphalt, concrete,
+steel, bricks, prefabpanels, boards, mcomponents, ecomponents) and handles workers
+separately. Some functions also use fixed positions in this list.
+
+**Correction, 2026-12-25.** The first version of this document said that no central list
+exists, and it recommended hooks in 107A00, 106AA0, 107280 and 106120. Those functions
+belong to an older dispatcher that is off by default. Hooks there would have no effect in a
+normal game. See the [shared index](/D:/dev/wrsr-disassembly/README.md).
 
 | Layer | Any resource? | Evidence |
 |---|---|---|
@@ -32,22 +37,22 @@ prefabpanels, mcomponents and ecomponents.
    (steel only), GRAVEL 2, CONCRETE 3, ASPHALT 4, COVERED 5 (mcomponents), OPEN_BRICKS 7,
    OPEN_BOARDS 8, OPEN_PANELS 9 and COVERED_ELECTRO 10.
 2. When the player clicks a source, 1EFAD0 tests it against the names of each empty slot.
-3. For each office, 10B3B0 makes ten "source has stock" flags. The stock test 171580 is
-   generic.
-4. 107A00 makes the list of resources for each truck from its transport class
-   (vehicle definition +8650). Open trucks get bricks, steel, boards and prefabpanels.
-   Covered trucks get mcomponents and ecomponents.
-5. 109420 matches the bill to these lists. 106AA0 then asks if the office has a source.
-   It returns false for an unknown resource.
-6. 107280 calculates the distance score. It returns 0 for an unknown resource (report).
-7. 106120 sends the truck. It writes the resource pointer into the order of the truck. For
-   an unknown resource, it returns and does nothing.
+3. The world update calls 15F580 for each office. The setting "CO cooperate" (world+1450D)
+   selects this function, and its default is on.
+4. 168170 makes the resource list for a truck: each cargo slot resource that is also in
+   world+C338. A truck already has a slot for each resource that its class can carry.
+5. 16E290 finds the source in the office slots and tests its stock. It returns null for an
+   unknown resource.
+6. 1675F0 calculates the score. 169440 sends the truck with the resource pointer. Both are
+   generic. 6ECDC0 writes the order code, which is 0 for an unknown resource.
+7. The truck loads the resource in the stop order. This code is generic (6BDD00).
 
 Aluminium has the capacity factor 1.0 for open trucks, the same as steel. Thus the truck
-can carry it, but steps 2, 4, 5, 6 and 7 stop it. A site that needs aluminium accepts an
+can carry it, but steps 2, 4 and 5 stop it. A site that needs aluminium accepts an
 office, and then waits. A purchase with money can complete it.
 
-Helicopters use more lists: 106D70, 68C4A0, 68C9D0 and 68C7E0.
+Helicopters use more lists: 106D70, 68C4A0, 68C9D0 and 68C7E0. For a helicopter, 168170 uses
+the full central list.
 
 ## Limits that a design must obey
 
@@ -65,16 +70,18 @@ Helicopters use more lists: 106D70, 68C4A0, 68C9D0 and 68C7E0.
 Use a small plugin. Keep the game behaviour for the ten native resources. Add behaviour
 only for the others.
 
-| Step | Hook | Change |
+| Step | Place | Change |
 |---|---|---|
-| 1 | 107A00 | Add each additional resource that the transport class of the truck can carry (resource +CC + class * 20 is more than 0, and the flag at +1C of the class block is not set) |
-| 2 | 106AA0 | For an additional resource, find a source and test its stock with 171580 |
-| 3 | 107280 | Calculate the score with that source |
-| 4 | 106120 | Send the truck to that source with the resource pointer |
+| 1 | world+C338 | After 2BDDF0 makes the list, append each additional resource with the game function 54960. Keep positions 0 to 8 |
+| 2 | 16E290 | For an additional resource, return a source. If argument 4 is 1, test the stock with 16A490 |
+| 3 | 6ECDC0 | For an additional resource, write a positive order code that is native to the truck class: open 3, covered A, dumper 1 (estimate) |
+| 4 | 16ABD0 | It maps the materials by position and does not remove an unknown resource. Check that the site does not wait forever for workers |
 | 5 | 216300, 216AF0, 217530 | Later: refuse an office that cannot supply the resource |
 | 6 | Helicopter functions, 1AEF90 | Later: helicopters and correct waste |
 
-Use one function for the source in steps 2, 3 and 4, so that they always agree.
+Before step 1, check the other readers of the list: 1174F0, 4E09D0 and 7481A0. The last two
+appear to be user interface code. Exclude helicopters from step 1, because 168170 gives them
+the full list.
 
 **Phase 1, no new UI and no save data.** Look for the resource in all sources that the
 player already assigned to the office. An open storage with steel and aluminium then
@@ -92,6 +99,45 @@ To give a vanilla building an aluminium cost, change the bill of the definition 
 
 Modular Building Framework has its own limit of nine names in `[ModuleInstallation]`. That
 limit does not come from the game.
+
+## Wear, reconstruction and machine replacement
+
+Status: static analysis on 2026-12-25. The Modular Building Framework notes
+(`docs/construction.md`) describe the job control and the office search.
+
+**Reconstruction needs aluminium automatically.** 1C1730 makes the bill from the stages in
+the building definition (+378), not from the original bill of the building. It has no
+material names. It takes 0.3 of each material and 0.2 of the workdays.
+
+The bill depends on the stage of the material. The function starts at the last stage and
+goes back until it has covered the wear:
+
+| Stage | Share of the material in the bill |
+|---|---|
+| Fully in the worn part | 0.3 |
+| Partly in the worn part | 0.3 * worn part of the stage |
+| Below the worn part | 0. The function does not reach this stage |
+
+Example: `$COST_RESOURCE aluminium 10` in a building with one stage. At 100% wear, the
+reconstruction needs 3 t. At 50% wear, it needs 1.5 t. If aluminium is only in the first of
+several stages, a small amount of wear needs no aluminium.
+
+- A change of the definition in memory also applies to buildings that already exist. It
+  applies from their next reconstruction.
+- If an active reconstruction gets much more wear, 1C12F0 calculates the bill again and adds
+  missing materials. Thus aluminium can also appear in an active job.
+- The repair uses the same progress limit as a new building (1719A0). Without aluminium, the
+  repair stops. This makes the office delivery (phase 1) necessary before phase 3.
+- The bill also contains the attached parts of the building that have their own wear.
+
+**Machine replacement does not use `$COST_RESOURCE`.** 1C0A30 uses the bill from
+`$COST_ENGINERY` (definition +390), which accepts any resource. No file in `buildings_types`
+has this line. If the bill is empty, the game calculates steel, mcomponents and
+ecomponents from the building. Do not add only aluminium to an empty +390: this removes the
+calculated materials. Add the full bill.
+
+**Waste.** 1AEF90 has a fixed list. Aluminium gives only `waste_other`, not
+`waste_aluminium`. This is not an error, but it is not realistic.
 
 ## Transport classes of the native resources
 
@@ -113,13 +159,14 @@ Source: resource table 2BDDF0. An asterisk marks a native construction resource.
    aluminium. Then complete the building with money.
 3. With phase 1, assign an open storage that holds steel and aluminium. Check that one
    truck loads aluminium, unloads it and that the progress continues.
-4. Save during delivery. Load with the plugin, and then without it.
-5. Repeat with only native resources. The behaviour must not change.
+4. Let the building wear, then start a reconstruction. Check the aluminium in the bill
+   against the formula, the delivery and the end of the repair.
+5. Save during delivery. Load with the plugin, and then without it.
+6. Repeat with only native resources. The behaviour must not change.
 
 ## Not known
 
-- The exact code that loads the truck at the source. It appears to use the general truck
-  order, and we found no list of construction names in it.
-- The structure of the vehicle groups in 107A00 is only partly decoded. A group has 30
-  bytes (hex): a vector of vehicles at +0 and a vector of resources at +18.
+- The values of world+1450D and world+C in a running game. The analysis is static.
+- The function 15E370, which runs when "CO cooperate" is off. The plugin must do nothing
+  in that mode until we know this function.
 - Construction by rail, and the machines that build roads and tracks.
