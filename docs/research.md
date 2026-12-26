@@ -57,8 +57,9 @@ the full central list.
 ## Limits that a design must obey
 
 - A slot holds one source. If two slots have the same class, the office uses the last one.
-- On load, the game sets the slot list to the length in the definition (2157F0). Do not
-  append slots to +F78. Keep additional sources in a companion file.
+- On load, the game makes the slot list again if its length differs from the definition
+  (2157F0). It keeps the sources by class. Do not append slots to the list of one office
+  (+F78). Append them to the definition (+3D0).
 - ResourceGet returns null for an unknown name. `$COST_RESOURCE` stores this null, and the
   progress code (1729BA) reads it without a check. This causes a crash. The same applies
   to a save with a mod resource after the player removes that mod.
@@ -70,14 +71,14 @@ the full central list.
 Use a small plugin. Keep the game behaviour for the ten native resources. Add behaviour
 only for the others.
 
-Version 0.2.1 does this for aluminium:
+Version 0.4.0 does this for each enabled resource. The table uses aluminium as the example:
 
 | Place | Change |
 |---|---|
 | 16D550 | Add aluminium to the materials that the parked vehicles can carry, if one of them is an open truck. The game uses fixed positions here |
 | 16E490 | For an aluminium job, let the game select only from the open trucks |
 | 168170, 168900 | Only for vehicles that are not parked in the office. Before the job selection, append aluminium to world+C338 with 54960. Remember the vehicle of the selection. The game makes the list again on each load, so the plugin tests it each time |
-| 16E290 | For aluminium, return the first assigned source that can hold it (446320, or a cargo station that lists it). If argument 4 is 1, also test the stock (16A490). For a vehicle that is not an open road truck, return null. This excludes helicopters and rail vehicles |
+| 16E290 | For aluminium, return the source in the aluminium row, if it can hold aluminium (446320, or a cargo station that lists it). An empty row gives no source. If argument 4 is 1, also test the stock (16A490). For a vehicle that is not an open road truck, return null. This excludes helicopters and rail vehicles |
 | 16ABD0 | Remove aluminium from the list if an assigned office has an open truck and a source. Without this change, the site refuses workers while it needs aluminium |
 | 169440 | If the order code is 0 after the dispatch, write 3 (steel) |
 
@@ -90,12 +91,42 @@ Other readers of the list: 1174F0 is only the constructor of the world. 4E09D0 t
 resource is in the list, for the user interface. 7481A0 is a window that uses the list count.
 Check in the game that this window shows aluminium correctly.
 
-**Phase 1, no new UI and no save data.** Look for the resource in all sources that the
+**Phase 1, no new UI and no save data.** Replaced by phase 2 in version 0.3.1. Look for the resource in all sources that the
 player already assigned to the office. An open storage with steel and aluminium then
 supplies both. The native test 446320 always accepts building type 14 as a source.
 
-**Phase 2, separate sources.** Add a source list for additional resources to the office
-window. Save office ID, resource name and source ID in the companion file.
+**Generic version.** Status: version 0.4.0. The owner reports that deliveries with open,
+covered and dump trucks work in the game (2026-12-26).
+
+- The truck type is the first usable class of covered 0, open 1, dumper 2 and concrete 8.
+  Waste is allowed only with covered and open trucks.
+- The slot class is 1001 for aluminium and 40000000h + a 30-bit hash of the name for all others.
+  Saves contain it. Never change the calculation.
+- The plugin finds the resources when the game stores its first building definition (21A010).
+- 215817: the game keeps the loaded slot list if its length is equal to the definition. If the
+  classes differ, the plugin makes the game rebuild the list. The sources stay by class.
+- The row name is the text ID of the resource (+40). The building texts are 61D covered, 619
+  open, 61A dumper and 61B concrete.
+- Order code 3 is correct for all truck types. No reader treats the codes of materials differently.
+- A demolition makes no material job (183660), so the hooks do not change the waste removal.
+  This is from static analysis.
+
+**Phase 2, a source row for each additional resource.** Status: version 0.3.0 does this for
+aluminium. The owner reports that the row works in the game (2026-12-25). Append one slot with a new class to the
+definition (+3D0) of each office that has the class "open". Then the game itself draws the
+row, and saves, loads, copies and clears the source. No companion file is necessary.
+
+1. 21A010 stores each building definition. Append the slot (class 1001) before it. New offices
+   copy their slots from the definition (2ECD0D).
+2. 7AF5EF: for the new class, set the text ID of the resource (resource +40) and the type
+   text 619 ("Open Storage/Factory").
+3. 1F086B, in 1EFAD0: for the new class, test the clicked building for the resource. The game
+   has only fixed names. The same code runs for a click without a selected row.
+4. 16E290: use only the source in the new slot. If it is empty, there is no source.
+
+The save keeps { building ID, class }. By the code, an old save gets the empty row on load,
+and a load without the plugin removes the row and keeps the native sources. Test both.
+The class number goes into the save, so it must never change for a resource.
 
 **Truck types.** The project supports only resources for covered, open, dumper and concrete
 trucks. The office already uses these truck types. See the scope in

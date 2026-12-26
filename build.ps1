@@ -19,11 +19,21 @@ $outputDirectory = Join-Path $PSScriptRoot 'build'
 New-Item -ItemType Directory -Path $outputDirectory -Force | Out-Null
 $version = (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'VERSION') -TotalCount 1).Trim()
 
+function Invoke-Assembler([string]$Source) {
+    $object = [IO.Path]::GetFileNameWithoutExtension($Source) + '.obj'
+    & ml64.exe /nologo /c "/Fo$object" (Join-Path $PSScriptRoot $Source) | Out-Host
+    if ($LASTEXITCODE -ne 0) {
+        throw "The assembler returned exit code $LASTEXITCODE for $Source."
+    }
+    $object
+}
+
 Push-Location -LiteralPath $outputDirectory
 try {
+    $stubs = Invoke-Assembler 'src/source_row.asm'
     & cl.exe /nologo /LD /MT /O2 /std:c++20 /EHsc /W4 /WX /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX `
-        "/DCONSTRUCTION_RESOURCES_VERSION=\`"$version\`"" "/I$sdk" /FeConstructionResources.dll `
-        (Join-Path $PSScriptRoot 'src/plugin.cpp') bcrypt.lib
+        "/DCONSTRUCTION_RESOURCES_VERSION=\`"$version\`"" "/I$sdk" "/I$PSScriptRoot/include" /FeConstructionResources.dll `
+        (Join-Path $PSScriptRoot 'src/plugin.cpp') $stubs bcrypt.lib
     if ($LASTEXITCODE -ne 0) {
         throw "The compiler returned exit code $LASTEXITCODE."
     }
@@ -36,7 +46,12 @@ try {
         $testSources = Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'tests') -Filter '*_test.cpp'
         foreach ($test in $testSources) {
             $exe = Join-Path $outputDirectory ($test.BaseName + '.exe')
-            & cl.exe /nologo /MT /O2 /DNDEBUG /std:c++20 /EHsc /W4 /WX /permissive- "/Fe$exe" "/Fo$($test.BaseName).obj" $test.FullName
+            # Only the stub test links the assembly objects.
+            $objects = @()
+            if ($test.BaseName -eq 'source_row_test') {
+                $objects = @($stubs, (Invoke-Assembler 'tests/source_row_thunks.asm'))
+            }
+            & cl.exe /nologo /MT /O2 /DNDEBUG /std:c++20 /EHsc /W4 /WX /permissive- "/Fe$exe" "/Fo$($test.BaseName).obj" $test.FullName @objects
             if ($LASTEXITCODE -ne 0) {
                 throw "The compiler returned exit code $LASTEXITCODE for $($test.Name)."
             }

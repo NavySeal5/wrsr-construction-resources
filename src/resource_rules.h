@@ -42,20 +42,23 @@ constexpr bool isNativeConstructionResource(std::string_view name)
     return false;
 }
 
+// The first usable truck type. Waste goes only with covered and open trucks: the office moves waste
+// for dumpers from demolitions.
 inline TruckType supportedTruck(TransportBlocks blocks)
 {
     const auto usable = [&](int transportClass) {
         const TransportBlock& block = blocks[transportClass];
         return std::isfinite(block.factor) && block.factor > 0.0f && !block.secondary;
     };
-    // Waste is out of scope. The office has separate native rules for it.
-    if (usable(0x11)) {
-        return TruckType::None;
-    }
     for (const int transportClass : {0, 1, 2, 8}) {
-        if (usable(transportClass)) {
-            return fromClass(transportClass);
+        if (!usable(transportClass)) {
+            continue;
         }
+        const TruckType truck = fromClass(transportClass);
+        if (usable(0x11) && truck != TruckType::Covered && truck != TruckType::Open) {
+            return TruckType::None;
+        }
+        return truck;
     }
     return TruckType::None;
 }

@@ -53,19 +53,29 @@ int main()
     }
     CHECK(!isNativeConstructionResource("aluminium"));
 
-    CHECK(additionalTruck("aluminium", Blocks({{1, 1.0f}, {11, 1.0f}})) == TruckType::Open);
-    CHECK(additionalTruck("plastics", Blocks({{0, 0.25f}, {11, 0.25f}})) == TruckType::Covered);
-    CHECK(additionalTruck("coal", Blocks({{2, 1.0f}})) == TruckType::Dumper);
+    // All transport data of the vanilla resources that the rules use.
+    CHECK(additionalTruck("aluminium", Blocks({{1, 1.0f}})) == TruckType::Open);
+    CHECK(additionalTruck("wood", Blocks({{1, 1.0f}})) == TruckType::Open);
+    CHECK(additionalTruck("yellowcake", Blocks({{1, 0.6f}, {11, 0.5f}})) == TruckType::Open);
+    CHECK(additionalTruck("waste_plastic", Blocks({{1, 0.8f}, {17, 1.0f}})) == TruckType::Open);
+    CHECK(additionalTruck("plants", Blocks({{0, 0.8f}})) == TruckType::Covered);
+    CHECK(additionalTruck("chemicals", Blocks({{0, 0.3f}})) == TruckType::Covered);
+    CHECK(additionalTruck("livestock", Blocks({{0, 0.35f, true}, {6, 0.75f}})) == TruckType::None);
+    CHECK(additionalTruck("cement", Blocks({{4, 1.0f}, {11, 0.45f, true}})) == TruckType::None);
+    CHECK(additionalTruck("oil", Blocks({{3, 1.0f}})) == TruckType::None);
+    CHECK(additionalTruck("waste_steel", Blocks({{2, 0.6f}, {17, 1.0f}})) == TruckType::None);
+    CHECK(additionalTruck("uranium", Blocks({{2, 1.0f}})) == TruckType::Dumper);
+    CHECK(additionalTruck("waste_covered", Blocks({{0, 1.0f}, {17, 1.0f}})) == TruckType::Covered);
+    CHECK(additionalTruck("waste_mixer", Blocks({{8, 1.0f}, {17, 1.0f}})) == TruckType::None);
+    // The first usable class wins.
+    CHECK(additionalTruck("mixed", Blocks({{0, 1.0f, true}, {1, 1.0f}, {2, 1.0f}})) == TruckType::Open);
 
     const auto steel = Blocks({{1, 1.0f}});
+    CHECK(additionalTruck("concrete", Blocks({{8, 1.0f}})) == TruckType::None);
+    CHECK(additionalTruck("boards", steel) == TruckType::None);
     CHECK(additionalTruck("steel", steel) == TruckType::None);
     CHECK(supportedTruck(steel) == TruckType::Open);
     CHECK(supportedTruck(Blocks({{8, 1.0f}})) == TruckType::Concrete);
-
-    CHECK(additionalTruck("livestock", Blocks({{6, 0.75f}, {11, 0.35f, true}, {0, 0.35f, true}})) == TruckType::None);
-    CHECK(additionalTruck("cement", Blocks({{4, 1.0f}, {11, 0.45f, true}})) == TruckType::None);
-    CHECK(additionalTruck("waste_steel", Blocks({{17, 1.0f}, {2, 0.6f}})) == TruckType::None);
-    CHECK(additionalTruck("oil", Blocks({{3, 1.0f}})) == TruckType::None);
 
     for (const float factor : {std::numeric_limits<float>::quiet_NaN(), std::numeric_limits<float>::infinity(),
                                -1.0f, 0.0f}) {

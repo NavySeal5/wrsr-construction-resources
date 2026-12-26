@@ -51,11 +51,12 @@ The plugin supports only resources for the truck types that an office already us
 
 ## Phases
 
-1. **Proof.** The office looks for an additional resource in the sources that the player
+1. **Proof (done, replaced by phase 2).** The office looks for an additional resource in the sources that the player
    already assigned to it. No new UI and no save data. First resource: aluminium with an
    open truck.
 2. **Separate sources.** The player can assign a source for each additional resource in the
-   office window. Save the assignments in a companion file.
+   office window. Each resource has one more slot in the office definition. The game saves
+   its class number, so never change the number of a resource.
 3. **Bills.** A settings file can add resources to the bills of buildings. Change the
    definition, so that the reconstruction also needs them. Machine replacement has a separate
    bill. See "Wear, reconstruction and machine replacement" in the research.
@@ -63,7 +64,10 @@ The plugin supports only resources for the truck types that an office already us
 ## Status
 
 Phase 1 works in the game: open trucks deliver aluminium, also from a cargo station. Some
-tests are still open. See [STATUS.md](STATUS.md) for the results and the test list.
+tests are still open. Phase 2 works for aluminium. Version 0.4.0 does the same for any suitable
+resource. Deliveries with open, covered and dump trucks work in the game. All resources are off by default. Settings and other
+mods enable them: see [For mod authors](docs/for-mod-authors.md).
+See [STATUS.md](STATUS.md) for the results and the test list.
 
 In the tested game, world+1450D is 1 and world+C is 0. If world+1450D is 0, the game uses
 another dispatcher (15E370) and the hooks for the offices have no effect.
@@ -74,9 +78,13 @@ another dispatcher (15E370) and the hooks for the offices have no effect.
 - `src/office_logic.h`: the rules on game memory, for example the source search. It has no
   Windows code and no game calls, so the tests use fake buffers.
 - `src/resource_rules.h`: the resource rules. It has no Windows or game code.
+- `src/enabled_resources.h`: the requests, the enabled resources and the slot class numbers.
+- `src/request_file.h`, `src/workshop_files.h`: the `construction_resources.txt` files of mods.
+- `src/source_row.asm`, `src/source_row.h`: the stubs for the hooks inside game functions.
+- `include/construction_resources_api.h`: the public interface for other plugins.
 - `tests/*_test.cpp`: local tests. The build compiles and runs each file.
 - `ConstructionResources.ini`: the default settings.
-- `test-mod/`: a local item with an aluminium cost. `stage-test-mod.ps1` copies it to the game.
+- `test-mod/`: a local item with four test buildings. `stage-test-mod.ps1` copies it to the game.
 - `STATUS.md`: build, local test and in-game results.
 
 ## Build
