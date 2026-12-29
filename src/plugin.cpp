@@ -83,10 +83,9 @@ bool enabled = true;
 // True after the service is published. Then the DLL must stay loaded.
 bool provided = false;
 
-std::mutex requestMutex; // For requests and resolved. Other plugins can call the service.
+std::mutex requestMutex; // Other plugins can call the service while requests are open.
 Requests requests;
 EnabledSet enabledSet; // Written one time, at the first building definition.
-bool resolved = false;
 
 void Log(const char* format, ...)
 {
@@ -188,7 +187,8 @@ int IsResourceEnabled(const char* resource) noexcept
             return 0;
         }
         const std::scoped_lock lock(requestMutex);
-        if (resolved) {
+        // If startup failed, requests are closed and the enabled set is empty.
+        if (requests.closed()) {
             return enabledSet.byName(resource) ? 1 : 0;
         }
         return requests.contains(std::string_view(resource, strnlen(resource, 64))) ? 1 : 0;
@@ -294,13 +294,14 @@ bool Sha256OfExecutable(char (&hex)[65])
 bool BytesMatch(const Pattern& pattern)
 {
     constexpr auto size = sizeof(pattern.bytes);
+    if (pattern.rva > host->exeSize || size > host->exeSize - pattern.rva) {
+        return false;
+    }
     const unsigned char* address = host->exeBase + pattern.rva;
-    return pattern.rva <= host->exeSize && size <= host->exeSize - pattern.rva &&
-        host->readablePtr(address, size) && std::memcmp(address, pattern.bytes, size) == 0;
+    return host->readablePtr(address, size) && std::memcmp(address, pattern.bytes, size) == 0;
 }
 
-// The exe hash identifies the build. A byte difference in a known build can come from the hook of
-// another mod, so it only goes to the log.
+// The file hash identifies the build. Check the functions in memory before we call them directly.
 bool VerifyBuild()
 {
     char hash[65]{};
@@ -314,7 +315,8 @@ bool VerifyBuild()
     }
     for (const auto& pattern : kPatterns) {
         if (!BytesMatch(pattern)) {
-            Log("bytes differ at RVA 0x%zX (%s); another mod can have a hook there", pattern.rva, pattern.name);
+            Log("cannot verify the game function at RVA 0x%zX (%s)", pattern.rva, pattern.name);
+            return false;
         }
     }
     return true;
@@ -387,10 +389,9 @@ int BuildingText(TruckType truck)
 void ResolveEnabled()
 {
     const std::scoped_lock lock(requestMutex);
-    if (resolved) {
+    if (requests.closed()) {
         return;
     }
-    resolved = true;
     requests.close();
     enabledSet.resolve(
         requests.ordered(),

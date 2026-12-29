@@ -35,7 +35,8 @@ typedef struct ConstructionResourcesApi {
     int (*enable)(const char* resource, const char* mod);
 
     /* Before the game loads the building definitions: 1 if the resource is requested.
-     * After that: 1 if the plugin handles the resource. */
+     * After that: 1 if the plugin handles the resource.
+     * If startup fails, the service stays available and returns 0 for all resources. */
     int (*isEnabled)(const char* resource);
 } ConstructionResourcesApi;
 

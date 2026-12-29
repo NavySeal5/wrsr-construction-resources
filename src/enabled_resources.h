@@ -124,6 +124,7 @@ public:
     }
 
     void close() { closed_ = true; }
+    bool closed() const { return closed_; }
 
 private:
     std::vector<Request> entries_;

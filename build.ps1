@@ -46,12 +46,13 @@ try {
         $testSources = Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'tests') -Filter '*_test.cpp'
         foreach ($test in $testSources) {
             $exe = Join-Path $outputDirectory ($test.BaseName + '.exe')
-            # Only the stub test links the assembly objects.
-            $objects = @()
+            $testArgs = @()
             if ($test.BaseName -eq 'source_row_test') {
-                $objects = @($stubs, (Invoke-Assembler 'tests/source_row_thunks.asm'))
+                $testArgs = @($stubs, (Invoke-Assembler 'tests/source_row_thunks.asm'))
+            } elseif ($test.BaseName -eq 'startup_test') {
+                $testArgs = @("/I$sdk", 'ConstructionResources.lib')
             }
-            & cl.exe /nologo /MT /O2 /DNDEBUG /std:c++20 /EHsc /W4 /WX /permissive- "/Fe$exe" "/Fo$($test.BaseName).obj" $test.FullName @objects
+            & cl.exe /nologo /MT /O2 /DNDEBUG /std:c++20 /EHsc /W4 /WX /permissive- "/Fe$exe" "/Fo$($test.BaseName).obj" $test.FullName @testArgs
             if ($LASTEXITCODE -ne 0) {
                 throw "The compiler returned exit code $LASTEXITCODE for $($test.Name)."
             }

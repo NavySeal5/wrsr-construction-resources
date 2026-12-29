@@ -5,9 +5,11 @@ Construction Resources 0.4.0. Any suitable resource can be enabled by its name. 
 | Item | State |
 |---|---|
 | Build | `./build.ps1` compiles with `/W4 /WX`. No warnings. |
-| Local tests | All five tests in `tests/` pass. They use fake game memory. |
+| Local tests | All six tests passed on 2026-12-29. The startup test uses the built DLL and a test host. It checks that a failed build check stops all requests and leaves no resources enabled. |
+| Startup checks | The file hash, the bytes of all seven required game functions and the bytes at all 11 hook locations matched the installed game file on 2026-12-29. The plugin now stops before it installs hooks if a required function fails its check. |
 | Hook bytes | The bytes and the instruction boundaries match `SOVIET64.exe` 1.2.0.9. |
-| Installation | 0.4.0 is installed (2026-12-26) with the new settings file. The local test item 9100000050 with its four buildings is in the game folder. It requests aluminium, wood, chemicals and coal. |
+| Installation | The local DLL matches the 0.4.0 build from 2026-12-29. The settings did not change. The local test item 9100000050 with its four buildings requests aluminium, wood, chemicals and coal. |
+| In-game results, 2026-12-29 | No in-game test of the startup changes. The results below apply to earlier builds. |
 | In-game results, 0.2.0 | Failed on 2026-12-25. All 5 hooks installed and aluminium was in the material list, but no truck took aluminium. |
 | In-game results, 0.2.1 | The owner reports that aluminium arrives (2026-12-25). A read of the running game shows 7 hooks installed, a site with 10.0 of 10 t aluminium, and the cargo station as the source of both offices. |
 | Reconstruction, 0.2.1 | The owner reports that it works (2026-12-25). A read of the running game shows a test storage with 57% wear and an active reconstruction (stage kind 12 hex). Its bill has 3.0 t of aluminium, all delivered, and 9.8 of 26.9 workdays are done. All amounts agree with the formula in `docs/research.md`: 0.3 of the materials and 0.2 of the workdays, last stage first. The end of the repair was not read. |
