@@ -1,23 +1,24 @@
 # Status
 
-Construction Resources 0.5.0 detects additional materials in Workshop building costs.
-Each supported material has one source row in the office window.
+Construction Resources 0.5.1 identifies the Banana Monument by Steam item number
+`3865869776`. The plugin skips the demo by default, even when the local copy
+and the subscription have different titles.
 
 | Item | State |
 |---|---|
 | Build | `./build.ps1` compiles with `/W4 /WX`. No warnings. |
 | Local tests | All seven tests passed on 2026-12-29. The startup test uses the built DLL and a test host. It checks that a failed build check stops all requests and leaves no resources enabled. |
 | Building costs, 0.5.0 | Local tests cover declared buildings in both Workshop folders, repeated costs, invalid quantities, unsupported materials and the 64-row limit. Explicit requests keep priority. |
-| Local scan, 2026-12-29 | The scanner read the building costs in 131 item folders. With default settings it found only wood for Waterworks. With `ExcludeBananaMonument = 0` it also found all six demo materials. It skipped one missing building folder. |
+| Local scan, 0.5.1 | The scanner checked 132 item folders, including the subscription and the local copy. With default settings it found only wood for Waterworks. With `ExcludeBananaMonument = 0` it also found all six demo materials. It skipped one missing building folder in another item. |
 | Waterworks 0.14.24-dev | The Quick suite passed. The test host checked wood at placement without an API request. The planks recipe worked without the service. The scanner found wood in the packaged timber dam. |
 | Hook test | A test host checks the report after a hook fails. It also checks a successful hook, a missing or older service, and a service that cannot show the report. |
 | Local DLL test, 0.4.0, 2026-12-29 | All 24 cases passed with a TesmioLoader API 4 test host and the game 1.2.0.9 file. The host simulated success and a failure at each of the 11 hooks, with and without Vanilla UI Extender 1.26.5. Each failure gave one log entry from Construction Resources. With the extender, each failure also gave one problem report. |
 | Startup checks | The file hash, the bytes of all seven required game functions and the bytes at all 11 hook locations matched the installed game file on 2026-12-29. The plugin now stops before it installs hooks if a required function fails its check. |
 | Hook bytes | The bytes and the instruction boundaries match `SOVIET64.exe` 1.2.0.9. |
-| Installation | The manual and staged DLLs match the local 0.5.0 build with the Steam item number. The player settings stayed unchanged. |
-| Workshop staging | The local folder and `workshopconfig.ini` use Steam item `3865869776`. All 16 other files match the test package. The scanner identified the Banana Monument by item number with the shorter title. |
+| Two copies, 0.5.1 | A separate test used the updated package in both Workshop folders. The scanner skipped both copies by default. With the demo enabled, the scanner found each of the six materials once. |
+| Workshop staging | The local folder and `workshopconfig.ini` use Steam item `3865869776`. All 17 files matched the test package. The SHA-256 of the staged DLL matched the 0.5.1 build. |
 | Staging tests | The script created a new item and updated an existing item. It kept the title and visibility. It changed the existing description and preview only with the applicable switches. A second run gave the same files. |
-| In-game results, 2026-12-29 | The owner tested 0.5.0 before the initial upload. The change to the Steam item number has local tests only. |
+| In-game results, 2026-12-29 | The owner tested 0.5.0 before the initial upload. Version 0.5.1 has local tests only. |
 | In-game results, 0.2.0 | Failed on 2026-12-25. All 5 hooks installed and aluminium was in the material list, but no truck took aluminium. |
 | In-game results, 0.2.1 | On 2026-12-25, the owner confirmed delivery of aluminium. The game had 7 hooks installed. Both offices used the same cargo station. The site received all 10 t of aluminium. |
 | Reconstruction, 0.2.1 | On 2026-12-25, a reconstruction at 57% wear received all 3 t of aluminium. Work progress was 9.8 of 26.9 workdays. These quantities agree with the formula in [Research](docs/research.md). The check did not cover completion of the repair. |
