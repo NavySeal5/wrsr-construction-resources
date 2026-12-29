@@ -83,7 +83,7 @@ void TestBuildings(const std::vector<std::wstring>& items)
 
 void TestDemoExclusion(const std::wstring& root)
 {
-    const auto demo = root + L"\\9100000051";
+    const auto demo = root + L"\\3865869776";
     const auto other = root + L"\\888";
     for (const auto& item : {demo, other}) {
         MakeFolder(item);
@@ -101,6 +101,10 @@ void TestDemoExclusion(const std::wstring& root)
     CHECK(requests.contains("food") && !requests.contains("bauxite"));
     scan(other, true);
     CHECK(requests.contains("bauxite")); // A different item can use the same folder name.
+
+    requests = {};
+    scan(demo, false);
+    CHECK(requests.contains("food") && requests.contains("bauxite"));
 
     requests = {};
     WriteText(other + L"\\workshopconfig.ini", "$OBJECT_BUILDING BananaMonument\n"

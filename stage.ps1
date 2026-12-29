@@ -6,7 +6,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$id = '9100000051'
+$id = '3865869776'
 $template = Join-Path $PSScriptRoot "examples\banana-monument\$id"
 $root = Get-Item -LiteralPath (Join-Path $Game 'media_soviet\workshop_wip')
 $item = Join-Path $root.FullName $id
@@ -44,12 +44,12 @@ if (Test-Path -LiteralPath $item) {
     }
 }
 
-# Keep the local item number, owner, visibility, title and building declaration.
+# Keep the Workshop item number, owner, visibility, title and building declaration.
 $config = Join-Path $item 'workshopconfig.ini'
 $new = !(Test-Path -LiteralPath $config)
 $source = if ($new) { Join-Path $template 'workshopconfig.ini' } else { $config }
 $text = [IO.File]::ReadAllText($source)
-if ($text -notmatch '(?m)^\$ITEM_ID\s+9100000051\s*$' -or
+if ($text -notmatch ('(?m)^\$ITEM_ID\s+' + $id + '\s*$') -or
     $text -cnotmatch '(?m)^\$OBJECT_BUILDING\s+BananaMonument\s*$') {
     throw "The Workshop item does not match the Banana Monument at $item."
 }

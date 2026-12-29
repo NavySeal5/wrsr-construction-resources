@@ -164,10 +164,10 @@ inline std::wstring buildingFile(const std::wstring& item, std::string_view fold
     }
 }
 
-// Steam can give the demo a different item number. Also recognise its exact title.
+// Use the Steam item number. Keep the title check for older local copies.
 inline bool isBananaDemo(const std::wstring& item, std::string_view manifest)
 {
-    if (item.ends_with(L"\\9100000051")) {
+    if (item.ends_with(L"\\3865869776")) {
         return true;
     }
     bool demo = false;

@@ -14,10 +14,10 @@ Each supported material has one source row in the office window.
 | Local DLL test, 0.4.0, 2026-12-29 | All 24 cases passed with a TesmioLoader API 4 test host and the game 1.2.0.9 file. The host simulated success and a failure at each of the 11 hooks, with and without Vanilla UI Extender 1.26.5. Each failure gave one log entry from Construction Resources. With the extender, each failure also gave one problem report. |
 | Startup checks | The file hash, the bytes of all seven required game functions and the bytes at all 11 hook locations matched the installed game file on 2026-12-29. The plugin now stops before it installs hooks if a required function fails its check. |
 | Hook bytes | The bytes and the instruction boundaries match `SOVIET64.exe` 1.2.0.9. |
-| Installation | Only the build timestamps differ between the manual and staged copies of Construction Resources 0.5.0. The player settings stayed unchanged. |
-| Workshop staging | All 17 files in local item `9100000051` matched the test package. The DLL and default INI matched the project copies. The item includes the Banana Monument, the full description, the 512 × 512 preview, the installation guide and the license. |
+| Installation | The manual and staged DLLs match the local 0.5.0 build with the Steam item number. The player settings stayed unchanged. |
+| Workshop staging | The local folder and `workshopconfig.ini` use Steam item `3865869776`. All 16 other files match the test package. The scanner identified the Banana Monument by item number with the shorter title. |
 | Staging tests | The script created a new item and updated an existing item. It kept the title and visibility. It changed the existing description and preview only with the applicable switches. A second run gave the same files. |
-| In-game results, 2026-12-29 | The owner has yet to test automatic detection, the startup changes and the **Mod problems** dialog. The results below apply to earlier builds. |
+| In-game results, 2026-12-29 | The owner tested 0.5.0 before the initial upload. The change to the Steam item number has local tests only. |
 | In-game results, 0.2.0 | Failed on 2026-12-25. All 5 hooks installed and aluminium was in the material list, but no truck took aluminium. |
 | In-game results, 0.2.1 | On 2026-12-25, the owner confirmed delivery of aluminium. The game had 7 hooks installed. Both offices used the same cargo station. The site received all 10 t of aluminium. |
 | Reconstruction, 0.2.1 | On 2026-12-25, a reconstruction at 57% wear received all 3 t of aluminium. Work progress was 9.8 of 26.9 workdays. These quantities agree with the formula in [Research](docs/research.md). The check did not cover completion of the repair. |

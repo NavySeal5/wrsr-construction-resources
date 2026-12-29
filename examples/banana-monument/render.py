@@ -8,7 +8,7 @@ import bpy
 from mathutils import Vector
 
 HERE = Path(__file__).resolve().parent
-ITEM = HERE / "9100000051" / "BananaMonument"
+ITEM = HERE / "3865869776" / "BananaMonument"
 OUT = HERE.parents[1] / "build" / "banana"
 OUT.mkdir(parents=True, exist_ok=True)
 DETAIL = "--detail" in sys.argv

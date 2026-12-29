@@ -6,7 +6,7 @@ is 5% and its radius is 250 m.
 ## Use the local item
 
 1. [Install Construction Resources](../../README.md#installation). Close the game.
-2. Copy the [9100000051](9100000051/) folder to `media_soviet\workshop_wip\`
+2. Copy the [3865869776](3865869776/) folder to `media_soviet\workshop_wip\`
    in the game folder. Keep the numbered folder and its contents together.
 3. In the `[ConstructionResources]` section of `ConstructionResources.ini`, set
    `ExcludeBananaMonument = 0`. Add the line if it is missing.
@@ -24,7 +24,7 @@ is 5% and its radius is 250 m.
 | Statue | Aluminium | `aluminium` | 5 t | Open |
 
 The base needs 30 workdays. The statue needs 70 workdays. To change the quantities,
-edit [building.ini](9100000051/BananaMonument/building.ini) before you start construction.
+edit [building.ini](3865869776/BananaMonument/building.ini) before you start construction.
 
 Construction Resources 0.5.0 skips this demo by default. With the exclusion off,
 the plugin reads all six materials from `building.ini`. Each material appears once in the office.

@@ -7,7 +7,7 @@ from struct import pack, pack_into
 import numpy as np
 from PIL import Image
 
-OUT = Path(__file__).resolve().parent / "9100000051" / "BananaMonument"
+OUT = Path(__file__).resolve().parent / "3865869776" / "BananaMonument"
 # The order also sets the node numbers in building.bbox.
 NODES = ("plaza", "pedestal", "bronze", "enamel", "banana")
 
