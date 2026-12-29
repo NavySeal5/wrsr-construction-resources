@@ -45,5 +45,6 @@ Only ground Construction Offices are supported. No helicopters or Rail Construct
 Only resources of type Open,Covered or aggregate are supported. This means no buildings built of cattle or meat :(
 Modded resources are in theory supported, but if you try to request any non existing resource, the game will likely crash
 
-[h2]License[/h2]
+[h2]License and source code[/h2]
 Construction Resources uses the [url=https://www.gnu.org/licenses/gpl-3.0.html]GNU General Public License, version 3 only[/url] (GPL-3.0-only).
+View the [url=https://github.com/NavySeal5/wrsr-construction-resources]source code on GitHub[/url].
