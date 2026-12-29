@@ -1,21 +1,33 @@
 # Status
 
-Construction Resources 0.4.0. Any suitable resource can be enabled by its name. Each one has a source row in the office window.
+Construction Resources 0.5.0 detects additional materials in Workshop building costs.
+Each supported material has one source row in the office window.
 
 | Item | State |
 |---|---|
 | Build | `./build.ps1` compiles with `/W4 /WX`. No warnings. |
-| Local tests | All six tests passed on 2026-12-29. The startup test uses the built DLL and a test host. It checks that a failed build check stops all requests and leaves no resources enabled. |
+| Local tests | All seven tests passed on 2026-12-29. The startup test uses the built DLL and a test host. It checks that a failed build check stops all requests and leaves no resources enabled. |
+| Building costs, 0.5.0 | Local tests cover declared buildings in both Workshop folders, repeated costs, invalid quantities, unsupported materials and the 64-row limit. Explicit requests keep priority. |
+| Local scan, 2026-12-29 | The scanner read the building costs in 131 item folders. With default settings it found only wood for Waterworks. With `ExcludeBananaMonument = 0` it also found all six demo materials. It skipped one missing building folder. |
+| Waterworks 0.14.24-dev | The Quick suite passed. The test host checked wood at placement without an API request. The planks recipe worked without the service. The scanner found wood in the packaged timber dam. |
+| Hook test | A test host checks the report after a hook fails. It also checks a successful hook, a missing or older service, and a service that cannot show the report. |
+| Local DLL test, 0.4.0, 2026-12-29 | All 24 cases passed with a TesmioLoader API 4 test host and the game 1.2.0.9 file. The host simulated success and a failure at each of the 11 hooks, with and without Vanilla UI Extender 1.26.5. Each failure gave one log entry from Construction Resources. With the extender, each failure also gave one problem report. |
 | Startup checks | The file hash, the bytes of all seven required game functions and the bytes at all 11 hook locations matched the installed game file on 2026-12-29. The plugin now stops before it installs hooks if a required function fails its check. |
 | Hook bytes | The bytes and the instruction boundaries match `SOVIET64.exe` 1.2.0.9. |
-| Installation | The local DLL matches the 0.4.0 build from 2026-12-29. The settings did not change. The local test item 9100000050 with its four buildings requests aluminium, wood, chemicals and coal. |
-| In-game results, 2026-12-29 | No in-game test of the startup changes. The results below apply to earlier builds. |
+| Installation | Only the build timestamps differ between the manual and staged copies of Construction Resources 0.5.0. The player settings stayed unchanged. |
+| Workshop staging | All 17 files in local item `9100000051` matched the test package. The DLL and default INI matched the project copies. The item includes the Banana Monument, the full description, the 512 × 512 preview, the installation guide and the license. |
+| Staging tests | The script created a new item and updated an existing item. It kept the title and visibility. It changed the existing description and preview only with the applicable switches. A second run gave the same files. |
+| In-game results, 2026-12-29 | The owner has yet to test automatic detection, the startup changes and the **Mod problems** dialog. The results below apply to earlier builds. |
 | In-game results, 0.2.0 | Failed on 2026-12-25. All 5 hooks installed and aluminium was in the material list, but no truck took aluminium. |
-| In-game results, 0.2.1 | The owner reports that aluminium arrives (2026-12-25). A read of the running game shows 7 hooks installed, a site with 10.0 of 10 t aluminium, and the cargo station as the source of both offices. |
-| Reconstruction, 0.2.1 | The owner reports that it works (2026-12-25). A read of the running game shows a test storage with 57% wear and an active reconstruction (stage kind 12 hex). Its bill has 3.0 t of aluminium, all delivered, and 9.8 of 26.9 workdays are done. All amounts agree with the formula in `docs/research.md`: 0.3 of the materials and 0.2 of the workdays, last stage first. The end of the repair was not read. |
+| In-game results, 0.2.1 | On 2026-12-25, the owner confirmed delivery of aluminium. The game had 7 hooks installed. Both offices used the same cargo station. The site received all 10 t of aluminium. |
+| Reconstruction, 0.2.1 | On 2026-12-25, a reconstruction at 57% wear received all 3 t of aluminium. Work progress was 9.8 of 26.9 workdays. These quantities agree with the formula in [Research](docs/research.md). The check did not cover completion of the repair. |
 | In-game results, 0.3.0 | The owner reports that the source row works (2026-12-25). The loader log shows 10 hooks installed and the row added. The owner did not say which steps of the list below were done. |
-| In-game results, 0.4.0 | The owner reports that all deliveries of the test buildings work (2026-12-26): wood with open trucks, chemicals with covered trucks and coal with dump trucks. The loader log shows 11 hooks installed and eight enabled resources, four from the settings and four from the request file of the test item. Only the source in the row of a resource can supply it. |
+| In-game results, 0.4.0 | On 2026-12-26, the owner confirmed deliveries of wood by open truck, chemicals by covered truck and coal by dump truck. The loader log showed 11 hooks and eight enabled resources. Four came from the settings and four from the test mod. Each delivery used the source in the applicable row. |
 | Not tested | A changed set of resources with the same number of rows, save and load during a delivery, a load without the plugin, an empty source, completion with workers only, the waste removal of a demolition with waste_plastic enabled, a resource of another mod, a request from a DLL, the window with all resources enabled. The owner did not report on these. |
+
+The build uses `vanilla_ui_extender_api.h` from Vanilla UI Extender 1.20 or later.
+The default folder is `../wrsr-vanilla-ui-extender/include`. To use a different
+folder, set `-UiSdkDirectory` when you run `./build.ps1`. The extender DLL is optional.
 
 Causes of the failure of 0.2.0, found in the running game and in the disassembly:
 
@@ -25,19 +37,34 @@ Causes of the failure of 0.2.0, found in the running game and in the disassembly
 2. The source search refused a cargo station, because 446320 is false for building type 0.
    0.2.1 accepts a station that lists aluminium in its storage groups.
 
+## Test of automatic detection (0.5.0)
+
+Use a disposable republic and the updated Waterworks DLL and dam item.
+
+1. Keep `Enabled = 1` and `wood = 0`. Install the dam item.
+2. Start the game. Check for `wood enabled by building.ini in item 9100000345` in the
+   loader log. This is the local Waterworks item number.
+3. Check that the road construction office has one Wood row. Assign an open truck
+   and a source with wood. Use a separate source for boards.
+4. Place a timber dam with **Logs + planks**. Check the wood delivery against the
+   dam estimate. The estimate sets the final quantity.
+5. In a separate test without Construction Resources, check that **Planks only**
+   remains available.
+
 ## Test of the generic version (0.4.0)
 
 Use a copy of the save.
 
-1. Keep all resources at 0. The loader log must show `11 hooks installed` and
-   `enabled resources: aluminium, wood, chemicals, coal`, because the test item requests them.
-   The log also shows each resource that is 1 in the settings.
-   An old save must keep its aluminium source.
-2. The office must show one row for each of them. The texts are "Open Storage/Factory" for
-   aluminium and wood, "Warehouse/Factory" for chemicals and "Aggregate storage" for coal.
+1. Keep `Enabled = 1` and the default resource settings. Start the game.
+   The loader log must show `11 hooks installed`. If no mod requests a resource,
+   the log must also show `no resource is enabled`.
+2. Enable the materials that the site needs. Restart the game. Check the
+   `enabled resources:` line and the source row for each material.
+   An old save must keep its aluminium source if aluminium is enabled.
 3. Assign a source to each row. A row must refuse a building that cannot hold its resource.
-4. Build the wood, chemicals and coal test storages. The office needs an open truck, a covered
-   truck and a dump truck. Check the delivery, the workers and the completion.
+4. Assign a suitable truck and a source for each material. Check deliveries
+   when the site reaches the applicable stage. Check that workers arrive
+   and that construction finishes.
 5. Set `food = 1`, restart, assign a food source and save. Then set `food = 0` and `plants = 1`
    and load the save. The food row must become a crops row without a source. All other sources
    must stay.
@@ -48,7 +75,7 @@ Use a copy of the save.
 
 ## Test of the source row
 
-Use a copy of the save. The game stores the new row in the save.
+Use a copy of the save. Set `aluminium = 1` and restart the game.
 
 1. The loader log must show `11 hooks installed` and `added the source rows to the construction offices`.
 2. Load the copy. The office window must show the row "Aluminum", "Open Storage/Factory",
@@ -65,13 +92,13 @@ Use a copy of the save. The game stores the new row in the save.
 11. Save and load. The row must keep its source.
 12. Load that save without the plugin. The row must disappear and the other sources must stay.
 
-## First in-game test
+## Delivery of aluminium
 
-Use a disposable republic.
+Use a disposable republic with a construction stage that requires aluminium.
 
-1. Start the game. The loader log must show `construction-resources 11 hooks installed`.
-2. Build "Aluminium test storage". Assign an office with an open truck to the site. Assign an open storage
-   that holds aluminium in the aluminium row of the office. Test a storage and a cargo station.
+1. Enable aluminium and restart the game. The loader log must show `construction-resources 11 hooks installed`.
+2. Assign an office with an open truck to the site. Select an open storage
+   with aluminium in the aluminium row. Repeat the check with a cargo station.
 3. The log must show `added aluminium to the construction materials`.
 4. Check that a truck loads aluminium, unloads it at the site and returns.
 5. Check that workers and the other materials still arrive, and that the building completes.
@@ -79,11 +106,3 @@ Use a disposable republic.
 7. Open the construction office windows. Check the material icons.
 8. Save during a delivery and load again. Then load without the plugin.
 9. Build something with only native materials. The behaviour must not change.
-
-## Test buildings
-
-The local item `9100000050` has four test storages. Each one is the native open storage with less
-steel and one additional cost of 10 t in its second stage: aluminium, wood, chemicals or coal.
-The item requests these four resources in `construction_resources.txt`. `./stage-test-mod.ps1`
-copies the item to `media_soviet/workshop_wip` in the game folder. It is for local tests only.
-Do not publish it.

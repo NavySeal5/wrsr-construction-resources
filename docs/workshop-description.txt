@@ -1,0 +1,49 @@
+Did you know that we always could simply add any ingame resource to construction costs of any building?
+The problem there was simply that the construction offices could not deliver them. This mod can now change this
+
+Construction Resources is a TesmioLoader plugin for *Workers & Resources: Soviet Republic*.
+It lets road construction offices deliver any material of type Open, Covered or aggregate.
+
+For example, a mod author can specify wood for a roof frame and chemicals for
+wood treatment. The office can send an open truck to collect wood from an open
+storage and a covered truck to collect chemicals from a warehouse.
+
+The building sets the materials and quantities for each stage. The plugin leaves
+construction costs and deliveries of standard materials unchanged.
+
+[h2]How it works & adds resources to COs[/h2]
+This is mostly a framework mod for other mods or buildings to use. By only subscribing to this mod, nothing should change for you.
+
+The mod checks each building.ini for new $COST_RESOURCE entries which specify a non standard resource, then adds this resource to the Construction office
+Additionally you can force-enable any vanilla resource in the mods .ini settings
+Lastly other DLL plugins can request specific resources to be enabled, this overrides the previous 2 ways.
+
+[h2]How to start[/h2]
+Use game version [b]1.2.0.9[/b] (Steam build 26953348).
+[olist]
+[*]Subscribe to this item. Install [url=https://github.com/MaxLegend/TesmioLoader]TesmioLoader 0.4.6[/url] separately.
+[*]With Steam open, start the game with [b]tesmiolauncher.exe[/b].
+[*]Assign suitable trucks to a road construction office. Select a source for each material. Assign the office to the site.
+[/olist]
+
+[h2]The Banana monument[/h2]
+The monument uses random vanilla resources, if by default the mods detection excludes this specific building as to not clutter the CO UI with those randon resources.
+If you want to be able to build it, change the exclusion setting in the mods .ini
+
+[h2]For building authors[/h2]
+Add [b]$COST_RESOURCE wood 6[/b] to a construction stage in [b]building.ini[/b] to require 6 t of wood.
+
+Use these exact resource names for additional materials from the base game.
+[list]
+[*][b]Open trucks[/b] – aluminium, wood, yellowcake (uranium oxide), waste_plastic
+[*][b]Covered trucks[/b] – plants (crops), chemicals, fabric, alcohol, food, clothes, plastics, eletronics (electronics), explosives
+[*][b]Dump trucks[/b] – rawgravel, coal, rawcoal, iron, rawiron, bauxite, rawbauxite, uranium
+[/list]
+
+[h2]Limitations (for now)[/h2]
+Only ground Construction Offices are supported. No helicopters or Rail Construction.
+Only resources of type Open,Covered or aggregate are supported. This means no buildings built of cattle or meat :(
+Modded resources are in theory supported, but if you try to request any non existing resource, the game will likely crash
+
+[h2]License[/h2]
+Construction Resources uses the [url=https://www.gnu.org/licenses/gpl-3.0.html]GNU General Public License, version 3 only[/url] (GPL-3.0-only).

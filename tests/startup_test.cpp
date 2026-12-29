@@ -4,6 +4,7 @@
 
 #include <windows.h>
 
+#include <cstdarg>
 #include <cstdio>
 #include <cstring>
 
@@ -14,6 +15,8 @@ namespace {
 
 const ConstructionResourcesApi* service = nullptr;
 int hookCalls = 0;
+int demoDefault = -1;
+bool demoIncluded = false;
 
 int Provide(const char* name, unsigned version, const void* api)
 {
@@ -24,7 +27,17 @@ int Provide(const char* name, unsigned version, const void* api)
     return 1;
 }
 
-void Log(const char*, ...) {}
+void Log(const char* format, ...)
+{
+    char text[512];
+    va_list args;
+    va_start(args, format);
+    std::vsnprintf(text, sizeof(text), format, args);
+    va_end(args);
+    if (std::strstr(text, "ExcludeBananaMonument=0")) {
+        demoIncluded = true;
+    }
+}
 
 } // namespace
 
@@ -36,6 +49,13 @@ int main()
     host.exeModule = GetModuleHandleW(nullptr);
     host.exeBase = static_cast<unsigned char*>(host.exeModule);
     host.log = Log;
+    host.configInt = [](const char*, const char*, const char* key, int fallback) {
+        if (std::strcmp(key, "ExcludeBananaMonument") == 0) {
+            demoDefault = fallback;
+            return 0;
+        }
+        return fallback;
+    };
     host.provide = Provide;
     host.readablePtr = [](const void*, size_t) { return 0; };
     host.installInlineHook = [](void*, void*, void**, const unsigned char*, size_t, const char*) {
@@ -45,6 +65,10 @@ int main()
     TsmPluginInfo info{};
     if (TsmPluginInit(&host, &info) || !service || !service->enable("wood", "test") || !service->isEnabled("wood")) {
         std::puts("The service did not record the request before startup.");
+        return 1;
+    }
+    if (demoDefault != 1 || !demoIncluded) {
+        std::puts("The demo must be off by default. ExcludeBananaMonument=0 must include it.");
         return 1;
     }
 

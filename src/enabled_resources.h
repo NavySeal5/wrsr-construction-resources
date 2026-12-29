@@ -9,6 +9,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <map>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -61,6 +62,16 @@ inline constexpr const char* kKnownResources[] = {
     "rawgravel", "coal",      "rawcoal",    "iron",         "rawiron", "bauxite", "rawbauxite", "uranium",
 };
 
+inline bool resourceBefore(std::string_view a, std::string_view b)
+{
+    const auto rank = [](std::string_view name) {
+        return std::find(std::begin(kKnownResources), std::end(kKnownResources), name);
+    };
+    const auto first = rank(a);
+    const auto second = rank(b);
+    return first != second ? first < second : a < b;
+}
+
 enum class RequestResult { Recorded, BadName, Closed, Full };
 
 struct Request {
@@ -100,26 +111,33 @@ public:
         return on ? add(name, "settings") : RequestResult::Recorded;
     }
 
-    bool contains(std::string_view name) const
+    // Keep costs separate until all plugins have made their explicit requests.
+    // The same material can occur in many stages. Keep only the first item.
+    void detect(std::string_view name, std::string_view item)
     {
-        return std::any_of(entries_.begin(), entries_.end(),
-                           [name](const Request& entry) { return entry.name == name; });
+        if (!closed_ && validResourceName(name) && !isNativeConstructionResource(name)) {
+            costs_.try_emplace(std::string(name), item);
+        }
     }
 
-    // The known names in their fixed order, then the other names by name.
+    bool contains(std::string_view name) const
+    {
+        return costs_.contains(name) || requested(name);
+    }
+
+    // Explicit requests have priority for the 64 rows and for saved slot classes.
     std::vector<Request> ordered() const
     {
-        const auto rank = [](const Request& entry) {
-            const auto found = std::find(std::begin(kKnownResources), std::end(kKnownResources),
-                                         std::string_view(entry.name));
-            return found - std::begin(kKnownResources);
-        };
         std::vector<Request> result = entries_;
-        std::sort(result.begin(), result.end(), [&](const Request& a, const Request& b) {
-            const auto first = rank(a);
-            const auto second = rank(b);
-            return first != second ? first < second : a.name < b.name;
-        });
+        for (const auto& [name, item] : costs_) {
+            if (!requested(name)) {
+                result.push_back({name, item});
+            }
+        }
+        const auto before = [](const Request& a, const Request& b) { return resourceBefore(a.name, b.name); };
+        const auto middle = result.begin() + entries_.size();
+        std::sort(result.begin(), middle, before);
+        std::sort(middle, result.end(), before);
         return result;
     }
 
@@ -127,7 +145,14 @@ public:
     bool closed() const { return closed_; }
 
 private:
+    bool requested(std::string_view name) const
+    {
+        return std::any_of(entries_.begin(), entries_.end(),
+                           [name](const Request& entry) { return entry.name == name; });
+    }
+
     std::vector<Request> entries_;
+    std::map<std::string, std::string, std::less<>> costs_;
     bool closed_ = false;
 };
 
@@ -149,14 +174,18 @@ struct EnabledResource {
 class EnabledSet {
 public:
     // lookup(name, info) is false for an unknown resource.
-    // refuse(name, reason, other) gets one call for each refused request. `other` can be empty.
+    // Report refusals until the office reaches the row limit. Report that limit once.
     template <class Lookup, class Refuse>
     void resolve(const std::vector<Request>& requests, Lookup lookup, Refuse refuse)
     {
         entries_.clear();
-        entries_.reserve(requests.size());
+        entries_.reserve(std::min(requests.size(), kMaxResources));
         for (const Request& request : requests) {
             const char* const name = request.name.c_str();
+            if (entries_.size() == kMaxResources) {
+                refuse(name, "too many resources", "");
+                break;
+            }
             if (!validResourceName(request.name)) {
                 refuse(name, "bad name", "");
                 continue;
@@ -184,6 +213,10 @@ public:
             std::memcpy(entry.name, name, request.name.size() + 1);
             entries_.push_back(entry);
         }
+        // Keep the office rows in the same order if a request moves to building.ini.
+        std::sort(entries_.begin(), entries_.end(), [](const EnabledResource& a, const EnabledResource& b) {
+            return resourceBefore(a.name, b.name);
+        });
     }
 
     const EnabledResource* bySlotClass(int slotClass) const

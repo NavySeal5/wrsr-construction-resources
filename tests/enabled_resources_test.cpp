@@ -1,5 +1,6 @@
-// Tests for src/enabled_resources.h and src/request_file.h.
-#include "../src/request_file.h"
+// Test explicit requests and costs from building files.
+#include "../src/building_costs.h"
+#include "../src/enabled_resources.h"
 
 #include <cstdio>
 #include <cstring>
@@ -160,30 +161,65 @@ void TestResolve()
     CHECK(EnabledSet{}.byName("coal") == nullptr);
 }
 
-void TestParser()
+void TestCosts()
 {
-    const auto plain = parseRequestFile("\xEF\xBB\xBF" "aluminium\r\n\r\n  wood \t\r\n; comment\r\n # other\r\nplastics");
-    CHECK((plain.names == std::vector<std::string>{"aluminium", "wood", "plastics"}));
-    CHECK(plain.invalid.empty() && !plain.tooMany);
-    CHECK(parseRequestFile("").names.empty());
-    CHECK(parseRequestFile("\xEF\xBB\xBF").names.empty());
+    Requests requests;
+    requests.setting("wood", false);
+    forEachAdditionalCost(
+        "\xEF\xBB\xBF" "$COST_RESOURCE workers 31\r\n$COST_RESOURCE gravel 11\r\n"
+        "\t$COST_RESOURCE wood\t5  ; logs\r\n$COST_RESOURCE wood 1\n"
+        "$COST_RESOURCE oil 5\n$COST_RESOURCE missing 5\n$COST_RESOURCE Mod_1.x-y 0.125\n"
+        "$COST_RESOURCE_AUTO plastics 5\n$COST_ENGINERY iron 6\n$CONSUMPTION alcohol 4\n"
+        "$COST_RESOURCE food 0\n$COST_RESOURCE food -1\n$COST_RESOURCE food nan\n"
+        "$COST_RESOURCE food inf\n$COST_RESOURCE food 5t\n$COST_RESOURCE food\n"
+        "$COST_RESOURCE bad! 1\n$COST_RESOURCE boards 13\n# $COST_RESOURCE yellowcake 4\n"
+        ";$COST_RESOURCE rawcoal 4\n// $COST_RESOURCE iron 2\nend\n$COST_RESOURCE bauxite 1\n",
+        [&](std::string_view name) { requests.detect(name, "dam"); });
+    CHECK((Names(requests) == std::vector<std::string>{"wood", "Mod_1.x-y", "missing", "oil"}));
+    CHECK(requests.contains("wood"));
+    requests.detect("wood", "other item");
+    requests.add("coal", "plugin");
+    requests.add("Mod_1.x-y", "plugin");
+    requests.close();
+    requests.detect("yellowcake", "too late");
+    CHECK(!requests.contains("yellowcake"));
 
-    const auto bad = parseRequestFile("two words\nwood # no\n" + std::string(100, 'a') + "\ncoal\n");
-    CHECK((bad.names == std::vector<std::string>{"coal"}));
-    CHECK(bad.invalid.size() == 3 && bad.invalid[2].size() == kNameSize);
-    CHECK(parseRequestFile(std::string("wo\0od\n", 6)).names.empty());
+    EnabledSet set;
+    std::vector<std::string> errors;
+    set.resolve(requests.ordered(), [](std::string_view name, ResourceInfo& info) {
+        info = Info(name == "coal" ? 2 : name == "oil" ? 3 : 1);
+        return name != "missing";
+    }, [&](const char* name, const char* reason, const char*) {
+        errors.push_back(std::string(name) + " " + reason);
+    });
+    CHECK((errors == std::vector<std::string>{"missing unknown resource", "oil no suitable truck"}));
+    CHECK(set.all().size() == 3);
+    CHECK(set.byName("wood") && set.byName("wood") == &set.all().front());
+    CHECK(set.byName("wood") && set.byName("wood")->slotClass == 0x44B4E968);
+    CHECK(set.byName("coal") && set.byName("coal")->truck == TruckType::Dumper);
+    CHECK(set.byName("Mod_1.x-y") && set.byName("Mod_1.x-y")->origin == "plugin");
+}
 
-    std::string many;
-    for (std::size_t i = 0; i <= kMaxResources; ++i) {
-        many += "r" + std::to_string(i) + "\n";
+void TestCostLimit()
+{
+    Requests requests;
+    for (std::size_t i = 0; i < kMaxResources; ++i) {
+        requests.detect("a" + std::to_string(i), "unknown");
+        requests.detect("r" + std::to_string(i), "building");
     }
-    CHECK(parseRequestFile(many).names.size() == kMaxResources);
-    CHECK(parseRequestFile(many).tooMany);
-    std::string garbage;
-    for (int i = 0; i < 100; ++i) {
-        garbage += "?\n";
-    }
-    CHECK(parseRequestFile(garbage).invalid.size() == kMaxInvalidReports);
+    CHECK(requests.add("z", "late plugin") == RequestResult::Recorded);
+    EnabledSet set;
+    int full = 0;
+    set.resolve(requests.ordered(), [](std::string_view name, ResourceInfo& info) {
+        info = Info(1);
+        return !name.starts_with('a');
+    }, [&](const char*, std::string_view reason, const char*) {
+        if (reason == "too many resources") {
+            ++full;
+        }
+    });
+    CHECK(set.all().size() == kMaxResources);
+    CHECK(set.byName("z") && full == 1);
 }
 
 } // namespace
@@ -194,6 +230,7 @@ int main()
     TestNames();
     TestRequests();
     TestResolve();
-    TestParser();
+    TestCosts();
+    TestCostLimit();
     return failures == 0 ? 0 : 1;
 }

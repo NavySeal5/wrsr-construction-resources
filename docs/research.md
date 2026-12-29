@@ -190,18 +190,6 @@ Source: resource table 2BDDF0. An asterisk marks a native construction resource.
 
 `fertiliser` showed only the waste class in this analysis. Check it at run time.
 
-## First native test
-
-1. Make a test building with `$COST_RESOURCE aluminium 10` in a mod folder.
-2. Without the plugin, assign an office. The expected result is that no truck brings
-   aluminium. Then complete the building with money.
-3. With phase 1, assign an open storage that holds steel and aluminium. Check that one
-   truck loads aluminium, unloads it and that the progress continues.
-4. Let the building wear, then start a reconstruction. Check the aluminium in the bill
-   against the formula, the delivery and the end of the repair.
-5. Save during delivery. Load with the plugin, and then without it.
-6. Repeat with only native resources. The behaviour must not change.
-
 ## Not known
 
 - The function 15E370, which runs when "CO cooperate" is off. The plugin must do nothing

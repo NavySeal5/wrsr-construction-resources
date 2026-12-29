@@ -1,7 +1,8 @@
 param(
     [string]$SdkDirectory = "$PSScriptRoot/../earthworks-mod/external/TesmioLoader/src",
     [string]$VisualStudio = "${env:ProgramFiles}/Microsoft Visual Studio/2022/Community",
-    [switch]$SkipTests
+    [switch]$SkipTests,
+    [string]$UiSdkDirectory = "$PSScriptRoot/../wrsr-vanilla-ui-extender/include"
 )
 
 $ErrorActionPreference = 'Stop'
@@ -11,6 +12,10 @@ $sdk = (Resolve-Path -LiteralPath $SdkDirectory).Path
 if (-not (Test-Path -LiteralPath (Join-Path $sdk 'tesmio_api.h') -PathType Leaf)) {
     throw 'Set SdkDirectory to the directory that contains the TesmioLoader API 4 header.'
 }
+if (-not (Test-Path -LiteralPath (Join-Path $UiSdkDirectory 'vanilla_ui_extender_api.h') -PathType Leaf)) {
+    throw 'Set UiSdkDirectory to the directory that contains the Vanilla UI Extender 1.20 or later header.'
+}
+$uiSdk = (Resolve-Path -LiteralPath $UiSdkDirectory).Path
 
 Import-Module (Join-Path $VisualStudio 'Common7/Tools/Microsoft.VisualStudio.DevShell.dll')
 Enter-VsDevShell -VsInstallPath $VisualStudio -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64'
@@ -32,7 +37,7 @@ Push-Location -LiteralPath $outputDirectory
 try {
     $stubs = Invoke-Assembler 'src/source_row.asm'
     & cl.exe /nologo /LD /MT /O2 /std:c++20 /EHsc /W4 /WX /permissive- /DWIN32_LEAN_AND_MEAN /DNOMINMAX `
-        "/DCONSTRUCTION_RESOURCES_VERSION=\`"$version\`"" "/I$sdk" "/I$PSScriptRoot/include" /FeConstructionResources.dll `
+        "/DCONSTRUCTION_RESOURCES_VERSION=\`"$version\`"" "/I$sdk" "/I$uiSdk" "/I$PSScriptRoot/include" /FeConstructionResources.dll `
         (Join-Path $PSScriptRoot 'src/plugin.cpp') $stubs bcrypt.lib
     if ($LASTEXITCODE -ne 0) {
         throw "The compiler returned exit code $LASTEXITCODE."
@@ -49,6 +54,8 @@ try {
             $testArgs = @()
             if ($test.BaseName -eq 'source_row_test') {
                 $testArgs = @($stubs, (Invoke-Assembler 'tests/source_row_thunks.asm'))
+            } elseif ($test.BaseName -eq 'hook_test') {
+                $testArgs = @("/I$sdk", "/I$uiSdk")
             } elseif ($test.BaseName -eq 'startup_test') {
                 $testArgs = @("/I$sdk", 'ConstructionResources.lib')
             }

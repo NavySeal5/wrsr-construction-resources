@@ -1,11 +1,11 @@
 // Construction Resources: lets construction offices deliver more materials in Workers & Resources:
-// Soviet Republic. The settings and other mods request resources by their internal names. Each resource
+// Soviet Republic. Workshop building costs, the settings and other mods supply resource names. Each resource
 // goes with one truck type of an office and has its own source row. The game saves this row with its slot
 // class. The plugin has no save data of its own.
 
 #include "construction_resources_api.h"
+#include "hook.h"
 #include "office_logic.h"
-#include "request_file.h"
 #include "source_row.h"
 #include "tesmio_api.h"
 #include "workshop_files.h"
@@ -32,7 +32,6 @@ namespace {
 
 constexpr auto kIniPath = "plugins\\ConstructionResources.ini";
 constexpr auto kIniSection = "ConstructionResources";
-constexpr auto kRequestFileName = L"construction_resources.txt";
 // Game 1.2.0.9, Steam build 26953348.
 constexpr auto kExeSha256 = "3eb4649c01c6a4e01f86ace3bd8135d6359ec3774cf93e17ab69c0f1b65e6d28";
 
@@ -80,6 +79,7 @@ constexpr int kSteelOrder = 3;
 
 const TsmHost* host = nullptr;
 bool enabled = true;
+bool excludeBananaMonument = true;
 // True after the service is published. Then the DLL must stay loaded.
 bool provided = false;
 
@@ -156,6 +156,7 @@ void LoadConfig()
     if (!enabled) {
         return;
     }
+    excludeBananaMonument = ConfigFlag("ExcludeBananaMonument", 1);
     for (const char* name : kKnownResources) {
         const bool on = ConfigFlag(name, 0);
         const std::scoped_lock lock(requestMutex);
@@ -199,7 +200,7 @@ int IsResourceEnabled(const char* resource) noexcept
 
 constexpr ConstructionResourcesApi kService{sizeof(ConstructionResourcesApi), &EnableResource, &IsResourceEnabled};
 
-// ---- requests of mods without a DLL ----
+// ---- Workshop building costs ----
 
 std::string Printable(const std::wstring& text)
 {
@@ -210,38 +211,33 @@ std::string Printable(const std::wstring& text)
     return result;
 }
 
-void LoadRequestFiles()
+void LoadWorkshopCosts()
 {
     wchar_t path[MAX_PATH]{};
     const auto length = GetModuleFileNameW(static_cast<HMODULE>(host->exeModule), path, MAX_PATH);
     if (!length || length >= MAX_PATH) {
-        Log("could not find the game folder; construction_resources.txt files are not read");
+        Log("could not find the game folder; Workshop building costs are unavailable");
         return;
     }
     std::wstring game(path, length);
     game.erase(game.find_last_of(L'\\'));
     for (const std::wstring& folder : itemFolders(game)) {
         const std::string item = Printable(folder.substr(folder.find_last_of(L'\\') + 1));
-        std::string contents;
-        const FileState state = readSmallFile(folder + L'\\' + kRequestFileName, kMaxRequestFileSize, contents);
-        if (state == FileState::Missing) {
-            continue;
-        }
-        if (state != FileState::Read) {
-            Log("item %s: construction_resources.txt %s; ignored", item.c_str(),
-                state == FileState::TooLarge ? "is larger than 64 KB" : "cannot be read");
-            continue;
-        }
-        const RequestFile file = parseRequestFile(contents);
-        for (const std::string& line : file.invalid) {
-            Log("item %s: invalid resource name \"%s\"", item.c_str(), line.c_str());
-        }
-        if (file.tooMany) {
-            Log("item %s: too many names; the rest is ignored", item.c_str());
-        }
-        for (const std::string& name : file.names) {
-            Request(name, item.c_str());
-        }
+        const std::string costSource = "building.ini in item " + item;
+        scanBuildingCosts(
+            folder, excludeBananaMonument,
+            [&](std::string_view name) {
+                if (!validResourceName(name)) {
+                    Log("item %s: invalid resource name in building.ini", item.c_str());
+                    return;
+                }
+                const std::scoped_lock lock(requestMutex);
+                requests.detect(name, costSource);
+            },
+            [&](std::string_view file, FileState state) {
+                Log("item %s: cannot read building costs for %.*s (%s)", item.c_str(), static_cast<int>(file.size()),
+                    file.data(), state == FileState::TooLarge ? "larger than 1 MiB" : "missing or invalid file");
+            });
     }
 }
 
@@ -408,6 +404,7 @@ void ResolveEnabled()
         });
     std::string names;
     for (const EnabledResource& entry : enabledSet.all()) {
+        Log("%s enabled by %s", entry.name, entry.origin.c_str());
         if (sourceRowTextCount < static_cast<int>(std::size(sourceRowTexts))) {
             sourceRowTexts[sourceRowTextCount] = {entry.slotClass, entry.textId, BuildingText(entry.truck), 0};
             ++sourceRowTextCount;
@@ -608,15 +605,6 @@ void* SelectVehicleDetour(void* world, float amount, void* resource, PointerVect
     return originalSelectVehicle(world, amount, resource, &list);
 }
 
-struct Hook {
-    std::size_t rva;
-    const char* name;
-    void* detour;
-    void** original;
-    unsigned char expect[20];
-    std::size_t stolen;
-};
-
 // Returns the number of installed hooks.
 int InstallHooks()
 {
@@ -669,8 +657,7 @@ int InstallHooks()
     };
     int installed = 0;
     for (const Hook& hook : hooks) {
-        if (!host->installInlineHook(host->exeBase + hook.rva, hook.detour, hook.original, hook.expect, hook.stolen,
-                                     hook.name)) {
+        if (!installHook(*host, hook)) {
             Log("could not install the hook at RVA 0x%zX (%s); feature disabled", hook.rva, hook.name);
             return installed;
         }
@@ -742,7 +729,8 @@ extern "C" __declspec(dllexport) int TsmPluginInit(const TsmHost* tsm, TsmPlugin
     info->version = CONSTRUCTION_RESOURCES_VERSION;
     host = tsm;
     LoadConfig();
-    Log("%s settings: Enabled=%d", CONSTRUCTION_RESOURCES_VERSION, enabled);
+    Log("%s settings: Enabled=%d ExcludeBananaMonument=%d", CONSTRUCTION_RESOURCES_VERSION, enabled,
+        excludeBananaMonument);
     constexpr auto provideEnd = offsetof(TsmHost, provide) + sizeof(TsmHost::provide);
     if (enabled && tsm->structSize >= provideEnd && tsm->provide) {
         provided = tsm->provide(CONSTRUCTION_RESOURCES_SERVICE, CONSTRUCTION_RESOURCES_API_VERSION, &kService) != 0;
@@ -780,7 +768,7 @@ extern "C" __declspec(dllexport) int TsmPluginStart()
     }
     if (active) {
         Log("%d hooks installed", installed);
-        LoadRequestFiles();
+        LoadWorkshopCosts();
     } else {
         off();
     }

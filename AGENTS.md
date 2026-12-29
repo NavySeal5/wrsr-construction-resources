@@ -65,8 +65,10 @@ The plugin supports only resources for the truck types that an office already us
 
 Phase 1 works in the game: open trucks deliver aluminium, also from a cargo station. Some
 tests are still open. Phase 2 works for aluminium. Version 0.4.0 does the same for any suitable
-resource. Deliveries with open, covered and dump trucks work in the game. All resources are off by default. Settings and other
-mods enable them: see [For mod authors](docs/for-mod-authors.md).
+resource. Deliveries with open, covered and dump trucks work in the game.
+Version 0.5.0 detects materials in Workshop building costs at startup. It skips the Banana
+Monument demo by default. Settings and other mods can also request materials.
+See [For mod authors](docs/for-mod-authors.md).
 See [STATUS.md](STATUS.md) for the results and the test list.
 
 In the tested game, world+1450D is 1 and world+C is 0. If world+1450D is 0, the game uses
@@ -79,12 +81,12 @@ another dispatcher (15E370) and the hooks for the offices have no effect.
   Windows code and no game calls, so the tests use fake buffers.
 - `src/resource_rules.h`: the resource rules. It has no Windows or game code.
 - `src/enabled_resources.h`: the requests, the enabled resources and the slot class numbers.
-- `src/request_file.h`, `src/workshop_files.h`: the `construction_resources.txt` files of mods.
+- `src/building_costs.h`, `src/workshop_files.h`: Workshop building declarations and costs.
 - `src/source_row.asm`, `src/source_row.h`: the stubs for the hooks inside game functions.
 - `include/construction_resources_api.h`: the public interface for other plugins.
 - `tests/*_test.cpp`: local tests. The build compiles and runs each file.
 - `ConstructionResources.ini`: the default settings.
-- `test-mod/`: a local item with four test buildings. `stage-test-mod.ps1` copies it to the game.
+- `docs/examples/` contains examples for players, Workshop authors and plugin authors.
 - `STATUS.md`: build, local test and in-game results.
 
 ## Build
@@ -97,7 +99,7 @@ the game is closed. Keep an existing `ConstructionResources.ini` there. Do not e
 
 ## References
 
-- [Research](docs/research.md): how the native system works, hook points and the first test.
+- [Research](docs/research.md) describes the native system and the hook points.
 - `C:\Users\me\.codex\WRSR-MODDING-GUIDELINES.md`: read it before you change this mod.
 - `D:\dev\wrsr-disassembly\README.md`: the shared index of game systems. Update it when you
   find or correct a system.

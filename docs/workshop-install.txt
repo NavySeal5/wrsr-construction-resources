@@ -1,0 +1,40 @@
+Construction Resources
+======================
+
+Use Workers & Resources: Soviet Republic 1.2.0.9 (Steam build 26953348).
+Install TesmioLoader 0.4.6 separately. Subscribe to Construction Resources.
+With Steam open, start the game with tesmiolauncher.exe.
+
+The loader reads the plugin from the Workshop item. A manual copy in
+tesmioloader\plugins has priority. Check tesmioloader.log for the path
+of the active copy.
+
+Deliver a material
+------------------
+The plugin reads Workshop building costs at startup. Each additional
+material gets a separate source row in the road construction office.
+If no building, plugin or setting requests a material, no new row appears.
+
+For example, if a building needs wood, assign an open truck to the office.
+Select the Wood row. Select a storage building that has wood or a cargo
+station connected to that building. Assign the office to the site.
+
+Settings and the Banana Monument
+--------------------------------
+Use ConstructionResources.ini beside the active DLL in the plugins folder.
+To try the Banana Monument, set ExcludeBananaMonument = 0 and restart
+the game. The monument needs open trucks, covered trucks and dump trucks.
+The default value of 1 excludes the monument from automatic detection.
+
+Restart the game after each change. Keep a copy of your settings.
+A Workshop update can replace the INI file.
+
+Update and removal
+------------------
+Close the game before an update or removal. Steam updates the Workshop
+copy. To disable the plugin, set Enabled = 0. Keep the item if a save
+uses the Banana Monument. Check that your construction sites can get all
+materials before you disable the plugin or unsubscribe.
+
+Construction Resources uses the GNU General Public License, version 3 only.
+See LICENSE for the full text.

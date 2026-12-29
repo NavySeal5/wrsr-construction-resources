@@ -1,0 +1,46 @@
+$SUBMATERIAL plaza
+$TEXTURE_MTL 0 paving.dds
+$TEXTURE 1 buildings/blankspecular.dds
+$TEXTURE 2 buildings/blankbump.dds
+$DIFFUSECOLOR 0.54 0.54 0.54 1
+$AMBIENTCOLOR 0.54 0.54 0.54 1
+$SPECULARCOLOR 0.1 0.1 0.1 1
+$SPECULARPOWER 12
+
+$SUBMATERIAL pedestal
+$TEXTURE_MTL 0 granite.dds
+$TEXTURE 1 buildings/blankspecular.dds
+$TEXTURE 2 buildings/blankbump.dds
+$DIFFUSECOLOR 0.56 0.32 0.29 1
+$AMBIENTCOLOR 0.56 0.32 0.29 1
+$SPECULARCOLOR 0.25 0.25 0.25 1
+$SPECULARPOWER 28
+
+$SUBMATERIAL bronze
+$TEXTURE_MTL 0 granite.dds
+$TEXTURE 1 buildings/blankspecular.dds
+$TEXTURE 2 buildings/blankbump.dds
+$DIFFUSECOLOR 0.89 0.74 0.34 1
+$AMBIENTCOLOR 0.89 0.74 0.34 1
+$SPECULARCOLOR 0.5 0.5 0.5 1
+$SPECULARPOWER 36
+
+$SUBMATERIAL enamel
+$TEXTURE_MTL 0 granite.dds
+$TEXTURE 1 buildings/blankspecular.dds
+$TEXTURE 2 buildings/blankbump.dds
+$DIFFUSECOLOR 0.88 0.16 0.14 1
+$AMBIENTCOLOR 0.88 0.16 0.14 1
+$SPECULARCOLOR 0.33 0.33 0.33 1
+$SPECULARPOWER 26
+
+$SUBMATERIAL banana
+$TEXTURE_MTL 0 peel.dds
+$TEXTURE 1 buildings/blankspecular.dds
+$TEXTURE 2 buildings/blankbump.dds
+$DIFFUSECOLOR 0.76 0.76 0.76 1
+$AMBIENTCOLOR 0.76 0.76 0.76 1
+$SPECULARCOLOR 0.42 0.42 0.42 1
+$SPECULARPOWER 30
+
+$END
